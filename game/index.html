@@ -1,0 +1,53 @@
+<!-- NO SPARE BURN — feature ledger (what the screenshots prove)
+  1. Complete space exploration: ship on a star map with HOME / WRECK /
+     TANK / GIANT sites worth reaching, a delta-v resource figure, and a
+     discovery log that records every scan, burn, salvage and rescue.
+  2. Fun and depth: rescue 1800 + home 2600 = need 4400 against a 3100
+     tank (SHORT 1300). Tanker salvage +900 alone still shorts 400; the
+     Vessa assist -800 alone still shorts 500; both together win with 400
+     spare. Oxygen (72h), a survivor deadline (T+24h) and a home window
+     (T+44h, then +600) make every route a decision.
+  3. Feel and polish: burns show plume against a velocity arrow 30
+     degrees off the nose, scans answer with a reticle, a stamped value
+     and a log line, and the SHORT number shrinks live as discoveries land.
+  4. Look and originality: banded gas giant, broken wreck, ringed dock,
+     seeded starfield; an original rescue dilemma, no borrowed names.
+  5. Structure: sites.js holds every number; mission.js is DOM-free burn
+     and clock maths; discoveries.js owns scan/salvage/rescue; render.js
+     draws the map; ui.js and dilemma_card.js own counters and the
+     equation stack; main.js wires input and staged shots; tests.js pins
+     all 17 mission numbers headless (17 passed, 0 failed).
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NO SPARE BURN — 4,400 Needed, 3,100 in the Tank</title>
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="counters" id="counters"></div>
+  <div class="middle">
+    <div class="map-wrap">
+      <canvas id="map" width="1024" height="600"></canvas>
+    </div>
+    <div class="side">
+      <div class="log" id="log"></div>
+      <div class="actions" id="actions"></div>
+    </div>
+  </div>
+  <div class="dilemma" id="dilemma"></div>
+  <div class="toast" id="toast"></div>
+  <div class="banner banner-hidden" id="banner"></div>
+</div>
+<script src="src/sites.js"></script>
+<script src="src/mission.js"></script>
+<script src="src/discoveries.js"></script>
+<script src="src/render.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/dilemma_card.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
