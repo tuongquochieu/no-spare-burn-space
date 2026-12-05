@@ -2,6 +2,9 @@
 // Burn plots, mission clocks and win/loss, with no DOM anywhere: the same
 // code the browser plays is the code tests.js drives headless in Node.
 // Delta-v is hull integrity here — spend it wrong and the map strands you.
+// Survey data is the second currency: banked logs are worth nothing until
+// Cinder station buys them, and the dilemma equation only counts them
+// once a scan has priced the dock.
 globalThis.NSB = globalThis.NSB || {};
 
 NSB.createMission = function createMission() {
@@ -10,6 +13,10 @@ NSB.createMission = function createMission() {
     dv: NSB.NUMBERS.startDv,
     t: 0,
     scanned: {},
+    surveyed: {},
+    harvested: {},
+    data: 0,
+    converted: 0,
     salvaged: false,
     rescued: false,
     survivorsAboard: 0,
@@ -47,8 +54,26 @@ NSB.salvageCredit = function salvageCredit(state) {
   return state.scanned.tank && !state.salvaged ? NSB.NUMBERS.salvageDv : 0;
 };
 
+// How many banked logs Cinder would still buy: held data, capped by the
+// logs already converted this mission.
+NSB.dataPayable = function dataPayable(state) {
+  return Math.min(state.data, Math.max(0, NSB.NUMBERS.dataConvertCap - state.converted));
+};
+
+// Banked survey logs count toward the equation only after a Cinder scan
+// prices the dock — the same rule salvage follows with the tanker scan.
+NSB.dataCredit = function dataCredit(state) {
+  if (!state.scanned.cinder) return 0;
+  return NSB.dataPayable(state) * NSB.NUMBERS.dataDvEach;
+};
+
+NSB.surveyedCount = function surveyedCount(state) {
+  return Object.keys(state.surveyed).length;
+};
+
 // The dilemma equation: what finishing the mission still costs, counting
-// only what scans have actually revealed. Unscanned salvage buys nothing.
+// only what scans have actually revealed. Unscanned salvage buys nothing,
+// and unpriced survey data buys nothing either.
 NSB.needBreakdown = function needBreakdown(state) {
   const pending = NSB.rescuePending(state);
   const rescue = pending ? NSB.legCost(state.at, "wreck") : 0;
@@ -56,12 +81,14 @@ NSB.needBreakdown = function needBreakdown(state) {
   const home = state.at === "home" ? 0 : NSB.homeLegGross(state, homeFrom);
   const salvage = NSB.salvageCredit(state);
   const assist = NSB.assistCredit(state);
-  const need = Math.max(0, rescue + home - salvage - assist);
+  const data = NSB.dataCredit(state);
+  const need = Math.max(0, rescue + home - salvage - assist - data);
   return {
     rescue: rescue,
     home: home,
     salvage: salvage,
     assist: assist,
+    data: data,
     need: need,
     have: state.dv,
     short: Math.max(0, need - state.dv),
@@ -98,6 +125,22 @@ NSB.plotBurnCostOnly = function plotBurnCostOnly(state, fromId, toId) {
   return NSB.legCost(fromId, toId);
 };
 
+// Delta-v the ship could still reach without burning: tanker salvage
+// alongside, a surveyed harvest under the hull, or logs Cinder would buy.
+// The stranded verdict must not fire while any of those is still open.
+NSB.reachableDv = function reachableDv(state) {
+  let reachable = state.dv;
+  if (state.at === "tank" && !state.salvaged) reachable += NSB.NUMBERS.salvageDv;
+  const site = NSB.SITES[state.at];
+  if (site && site.harvestDv && state.surveyed[state.at] && !state.harvested[state.at]) {
+    reachable += site.harvestDv;
+  }
+  if (state.at === "cinder") {
+    reachable += NSB.dataPayable(state) * NSB.NUMBERS.dataDvEach;
+  }
+  return reachable;
+};
+
 NSB.settleClocks = function settleClocks(state) {
   if (state.over) return state.over;
   if (state.at === "home") {
@@ -107,8 +150,7 @@ NSB.settleClocks = function settleClocks(state) {
   if (!state.rescued && state.t > NSB.NUMBERS.survivorDeadlineHours) {
     state.survivorsLost = true;
   }
-  const reachableDv = state.dv + (state.at === "tank" && !state.salvaged ? NSB.NUMBERS.salvageDv : 0);
-  if (reachableDv < NSB.cheapestLegFrom(state, state.at)) {
+  if (NSB.reachableDv(state) < NSB.cheapestLegFrom(state, state.at)) {
     state.over = "stranded";
     return state.over;
   }
@@ -140,7 +182,8 @@ NSB.wait = function wait(state) {
 };
 
 NSB.score = function score(state) {
-  return state.survivorsAboard * 1000 + state.dv + NSB.o2Left(state) * 10;
+  return state.survivorsAboard * 1000 + state.dv + NSB.o2Left(state) * 10 +
+    state.data * 100 + NSB.surveyedCount(state) * 50;
 };
 
 NSB.outcomeText = function outcomeText(state) {

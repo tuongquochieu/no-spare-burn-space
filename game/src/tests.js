@@ -2,6 +2,8 @@
 // Headless teeth tests: node game/src/tests.js
 // Loads the same classic scripts the browser plays and drives the mission
 // maths directly. Every number on the cover is pinned by a check here.
+// Checks 1–17 pin the original mission teeth; 18–23 pin the survey
+// economy (nine worlds, survey/harvest/convert, the alternate win).
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -184,6 +186,90 @@ function fresh() {
   NSB.burn(s, "tank");
   NSB.salvage(s);
   check("after salvage shortfall 400", NSB.shortfall(s) === 400 && s.dv === 1500);
+}
+
+// 18. Nine labeled worlds, every pair priced: the breadth frame is real.
+{
+  const sites = NSB.siteList();
+  let allPriced = sites.length === 9;
+  sites.forEach(function (a) {
+    sites.forEach(function (b) {
+      if (a.id !== b.id && !isFinite(NSB.legCost(a.id, b.id))) allPriced = false;
+    });
+  });
+  check("nine worlds, all 36 legs priced", allPriced && NSB.surveyWorlds().length === 3);
+}
+
+// 19. Survey banks one data log per world, and only on site.
+{
+  const s = fresh();
+  const away = NSB.survey(s);
+  NSB.burn(s, "mott");
+  const first = NSB.survey(s);
+  const second = NSB.survey(s);
+  check("survey banks data on site, once per world", !away.ok && first.ok && !second.ok && s.data === 1 && s.t === 8);
+}
+
+// 20. Harvest pays only after a survey, and only once.
+{
+  const s = fresh();
+  NSB.burn(s, "mott");
+  const early = NSB.harvest(s);
+  NSB.survey(s);
+  const paid = NSB.harvest(s);
+  const again = NSB.harvest(s);
+  check("harvest +400 after survey, refused before and twice", !early.ok && paid.ok && !again.ok && s.dv === 2300);
+}
+
+// 21. Cinder buys logs at +300, capped at two per mission: three logs
+// banked, two paid, the third stays aboard as score.
+{
+  const s = fresh();
+  NSB.burn(s, "keel");
+  NSB.survey(s);
+  NSB.burn(s, "mott");
+  NSB.survey(s);
+  NSB.harvest(s);
+  NSB.burn(s, "oxbow");
+  NSB.survey(s);
+  NSB.harvest(s);
+  NSB.burn(s, "cinder");
+  const before = s.dv;
+  const r = NSB.convert(s);
+  const again = NSB.convert(s);
+  check("convert pays +600 for two logs, cap holds", r.ok && !again.ok && s.dv === before + 600 && s.data === 1 && s.converted === 2);
+}
+
+// 22. The survey-economy win: Mott harvest + salvage + one Cinder log
+// lands everyone home with exactly 0 to spare, no assist needed.
+{
+  const s = fresh();
+  NSB.scan(s, "tank");
+  NSB.burn(s, "mott");
+  NSB.survey(s);
+  NSB.harvest(s);
+  NSB.burn(s, "wreck");
+  NSB.rescue(s);
+  NSB.burn(s, "tank");
+  NSB.salvage(s);
+  NSB.burn(s, "cinder");
+  NSB.convert(s);
+  const r = NSB.burn(s, "home");
+  check("survey economy: full win, spare 0", r.ok && s.over === "full-win" && s.dv === 0 && s.survivorsAboard === 6);
+}
+
+// 23. Assist + one Cinder log without salvage still cannot finish:
+// the teeth keep biting on every shortcut family.
+{
+  const s = fresh();
+  NSB.scan(s, "giant");
+  NSB.burn(s, "keel");
+  NSB.survey(s);
+  NSB.burn(s, "wreck");
+  NSB.rescue(s);
+  NSB.plotAssist(s);
+  const plot = NSB.plotBurn(s, "home");
+  check("assist + log, no salvage: home still refused", !plot.ok && NSB.shortfall(s) > 0 && s.survivorsAboard === 6);
 }
 
 console.log("");

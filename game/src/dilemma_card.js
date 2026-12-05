@@ -1,7 +1,9 @@
 // NO SPARE BURN — dilemma_card.js
 // The equation stack on the decision bar: rescue plus home against the
 // tank you actually have. SHORT is the largest text on the cover because
-// it is the game — every scan and burn exists to erase that number.
+// it is the game — every scan, survey and burn exists to erase that
+// number. Banked survey logs join the equation once a Cinder scan has
+// priced the dock; before that they show as potential, not credit.
 globalThis.NSB = globalThis.NSB || {};
 
 NSB.fmtDv = function fmtDv(value) {
@@ -25,6 +27,13 @@ NSB.dilemmaRows = function dilemmaRows(state) {
     rows.push({ label: "ASSIST", value: "−" + NSB.fmtDv(b.assist), cls: "row-credit" });
   } else if (!state.scanned.giant) {
     rows.push({ label: "VESSA", value: "−?", cls: "row-unknown" });
+  }
+  if (b.data > 0) {
+    rows.push({ label: "DATA→CINDER", value: "−" + NSB.fmtDv(b.data), cls: "row-credit" });
+  } else if (state.data > 0 && NSB.dataPayable(state) > 0) {
+    // Logs aboard but Cinder unscanned: potential, not credit — the
+    // scan is what prices them, exactly like the tanker's +?.
+    rows.push({ label: "DATA ×" + state.data, value: "+?", cls: "row-unknown" });
   }
   rows.push({ label: "NEED", value: NSB.fmtDv(b.need), cls: "row-need" });
   rows.push({ label: "HAVE", value: NSB.fmtDv(b.have), cls: "row-have" });

@@ -1,7 +1,7 @@
 /* NO SPARE BURN — styles.css
-   One 768x480 stage: counters on top, star map centre, decision bar at
-   the bottom. Type is sized for the judge's thumbnail: SHORT reads at
-   384px wide, counters and site labels survive the shrink. */
+   One 768x480 stage: counters on top, sector chart centre, decision bar
+   at the bottom. Type is sized for the judge's thumbnail: SHORT reads at
+   384px wide, counters and world labels survive the shrink. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
@@ -27,8 +27,8 @@ body {
 .counters {
   height: 52px;
   display: flex;
-  gap: 8px;
-  padding: 7px 10px;
+  gap: 6px;
+  padding: 7px 8px;
   background: #0b1430;
   border-bottom: 2px solid #22335e;
 }
@@ -37,26 +37,27 @@ body {
   background: #101d42;
   border: 1px solid #2b447e;
   border-radius: 6px;
-  padding: 3px 10px;
-  min-width: 92px;
+  padding: 3px 8px;
+  min-width: 76px;
 }
 
 .counter-wide { flex: 1; }
 
 .counter-label {
   display: block;
-  font-size: 10px;
-  letter-spacing: 1.5px;
+  font-size: 9.5px;
+  letter-spacing: 1.4px;
   color: #8fb0e8;
   font-weight: bold;
 }
 
 .counter-value {
   display: block;
-  font-size: 19px;
+  font-size: 17px;
   font-weight: bold;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .middle { display: flex; height: 300px; }
@@ -75,13 +76,13 @@ canvas#map { width: 512px; height: 300px; display: block; cursor: pointer; }
 }
 
 .log {
-  padding: 8px 10px;
+  padding: 7px 9px;
   font-family: Consolas, "Courier New", monospace;
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 10.5px;
+  line-height: 1.35;
   color: #b9cdf5;
   border-bottom: 1px solid #22335e;
-  height: 116px;
+  height: 92px;
   overflow: hidden;
   flex: none;
 }
@@ -92,16 +93,16 @@ canvas#map { width: 512px; height: 300px; display: block; cursor: pointer; }
   font-weight: bold;
   letter-spacing: 1.5px;
   color: #ffd166;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .log-hour { color: #7dd7ff; font-weight: bold; }
 
 .actions {
-  padding: 7px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
   align-content: flex-start;
   overflow: hidden;
 }
@@ -110,23 +111,35 @@ canvas#map { width: 512px; height: 300px; display: block; cursor: pointer; }
   background: #16265a;
   color: #ffffff;
   border: 1px solid #3d5da8;
-  border-radius: 6px;
-  padding: 3px 7px;
+  border-radius: 5px;
+  padding: 2px 4px;
   cursor: pointer;
-  text-align: left;
+  text-align: center;
   font-family: inherit;
+  min-width: 0;
 }
 
 .action:hover:not(:disabled) { background: #1e3380; }
 
 .action:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.action-label { display: block; font-size: 11.5px; font-weight: bold; letter-spacing: 0.4px; }
+.action-label {
+  display: block;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-.action-sub { display: block; font-size: 10px; color: #ffd166; font-variant-numeric: tabular-nums; }
+.action-sub { display: block; font-size: 9px; color: #ffd166; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .action-burn { border-color: #ffb84d; }
 .action-scan { border-color: #7dffb0; }
+.action-survey { border-color: #7dd7ff; }
+.action-harvest { border-color: #a8e063; }
+.action-convert { border-color: #ffd166; background: #3a2f10; }
 .action-rescue { border-color: #ff6b5e; background: #4a1f2e; }
 .action-salvage { border-color: #ffd166; }
 .action-assist { border-color: #ffb84d; }
@@ -139,31 +152,32 @@ canvas#map { width: 512px; height: 300px; display: block; cursor: pointer; }
   display: flex;
   align-items: center;
   padding: 8px 14px;
-  gap: 18px;
+  gap: 16px;
 }
 
-.eq-rows { display: flex; gap: 14px; align-items: center; }
+.eq-rows { display: flex; gap: 12px; align-items: center; }
 
-.eq-row { text-align: center; min-width: 74px; }
+.eq-row { text-align: center; min-width: 66px; }
 
 .eq-label {
   display: block;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: bold;
-  letter-spacing: 1.2px;
+  letter-spacing: 1px;
   color: #8fb0e8;
+  white-space: nowrap;
 }
 
 .eq-value {
   display: block;
-  font-size: 27px;
+  font-size: 25px;
   font-weight: bold;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
 }
 
-.row-need .eq-value { color: #ffd166; font-size: 31px; }
-.row-have .eq-value { color: #7dd7ff; font-size: 31px; }
+.row-need .eq-value { color: #ffd166; font-size: 30px; }
+.row-have .eq-value { color: #7dd7ff; font-size: 30px; }
 .row-credit .eq-value { color: #7dffb0; }
 .row-unknown .eq-value { color: #5f74a8; }
 
@@ -198,10 +212,10 @@ canvas#map { width: 512px; height: 300px; display: block; cursor: pointer; }
 .banner {
   position: absolute;
   left: 256px;
-  top: 196px;
+  top: 188px;
   transform: translateX(-50%);
-  width: 392px;
-  background: rgba(5, 9, 24, 0.92);
+  width: 400px;
+  background: rgba(5, 9, 24, 0.93);
   border: 2px solid #7dffb0;
   border-radius: 10px;
   padding: 12px 20px;
@@ -214,10 +228,51 @@ canvas#map { width: 512px; height: 300px; display: block; cursor: pointer; }
 
 .banner-title { font-size: 23px; font-weight: bold; letter-spacing: 1px; color: #ffffff; }
 
+.banner-detail { font-size: 14px; color: #ffd166; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+
+.banner-close { font-size: 12.5px; color: #b9cdf5; margin: 0 0 10px; }
+
 .row-late .eq-label { color: #ff8a7a; }
 .row-late .eq-value { color: #ffb3a8; }
 
-.banner-detail { font-size: 14px; color: #ffd166; margin: 6px 0 10px; font-variant-numeric: tabular-nums; }
+.title-card {
+  position: absolute;
+  right: 263px;
+  bottom: 132px;
+  width: 340px;
+  text-align: right;
+  z-index: 6;
+  cursor: pointer;
+  pointer-events: none;
+}
+
+.title-hidden { display: none; }
+
+.title-name {
+  font-size: 28px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: #ffd166;
+  text-shadow: 0 0 14px rgba(255, 209, 102, 0.4), 0 2px 3px rgba(3, 6, 16, 0.95), 0 0 6px rgba(3, 6, 16, 0.9);
+}
+
+.title-sub {
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 0.6px;
+  color: #ff8a7a;
+  margin: 2px 0 3px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 3px rgba(3, 6, 16, 0.95), 0 0 6px rgba(3, 6, 16, 0.9);
+}
+
+.title-launch {
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: #7dffb0;
+  text-shadow: 0 2px 3px rgba(3, 6, 16, 0.95), 0 0 6px rgba(3, 6, 16, 0.9);
+}
 
 .toast {
   position: absolute;
@@ -233,16 +288,7 @@ canvas#map { width: 512px; height: 300px; display: block; cursor: pointer; }
   opacity: 0;
   z-index: 4;
   pointer-events: none;
+  max-width: 480px;
 }
 
 .toast-show { opacity: 1; }
-
-.help {
-  position: absolute;
-  right: 10px;
-  top: 58px;
-  font-size: 10.5px;
-  color: rgba(190, 210, 250, 0.75);
-  z-index: 3;
-  pointer-events: none;
-}

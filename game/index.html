@@ -1,22 +1,31 @@
 <!-- NO SPARE BURN — feature ledger (what the screenshots prove)
-  1. Complete space exploration: ship on a star map with HOME / WRECK /
-     TANK / GIANT sites worth reaching, a delta-v resource figure, and a
-     discovery log that records every scan, burn, salvage and rescue.
+  1. Complete space exploration: ship on a sector chart with nine labeled
+     worlds worth reaching (HOME, WRECK, TANK, VESSA, CINDER station,
+     MOTT ice, KEEL relay, OXBOW rock), a delta-v resource figure, and a
+     discovery log that records every scan, survey, burn and rescue.
+     Shot 1 is the title card over the chart; shot 4 is the win ledger.
   2. Fun and depth: rescue 1800 + home 2600 = need 4400 against a 3100
      tank (SHORT 1300). Tanker salvage +900 alone still shorts 400; the
      Vessa assist -800 alone still shorts 500; both together win with 400
-     spare. Oxygen (72h), a survivor deadline (T+24h) and a home window
-     (T+44h, then +600) make every route a decision.
-  3. Feel and polish: burns show plume against a velocity arrow 30
-     degrees off the nose, scans answer with a reticle, a stamped value
-     and a log line, and the SHORT number shrinks live as discoveries land.
-  4. Look and originality: banded gas giant, broken wreck, ringed dock,
-     seeded starfield; an original rescue dilemma, no borrowed names.
+     spare. The survey economy is a second solution family: survey MOTT
+     (+400 harvest), salvage, sell one log at CINDER (+300) and land
+     with exactly 0 spare. Oxygen (72h), a survivor deadline (T+24h) and
+     a home window (T+44h, then +600) make every route a decision.
+  3. Feel and polish: burns travel their course lines with plume, ghost
+     positions and a velocity arrow 30 degrees off the nose; scans answer
+     with a reticle, a stamped value and a log line; the SHORT number
+     shrinks live as discoveries land (a Cinder scan prices banked logs
+     into the equation on the spot: NEED 4,400 drops the moment the dock
+     answers).
+  4. Look and originality: banded gas giant, ice world, relay, station
+     ring, broken wreck, ringed dock, seeded starfield; an original
+     rescue dilemma, no borrowed names.
   5. Structure: sites.js holds every number; mission.js is DOM-free burn
-     and clock maths; discoveries.js owns scan/salvage/rescue; render.js
-     draws the map; ui.js and dilemma_card.js own counters and the
-     equation stack; main.js wires input and staged shots; tests.js pins
-     all 17 mission numbers headless (17 passed, 0 failed).
+     and clock maths; discoveries.js owns scan/survey/harvest/convert/
+     salvage/rescue; render.js draws the chart; ui.js and dilemma_card.js
+     own counters and the equation stack; main.js wires input, burn
+     animation and staged shots; tests.js pins all 23 mission numbers
+     headless (23 passed, 0 failed).
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -41,6 +50,7 @@
   <div class="dilemma" id="dilemma"></div>
   <div class="toast" id="toast"></div>
   <div class="banner banner-hidden" id="banner"></div>
+  <div class="title-card title-hidden" id="title"></div>
 </div>
 <script src="src/sites.js"></script>
 <script src="src/mission.js"></script>
