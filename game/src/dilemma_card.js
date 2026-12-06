@@ -40,7 +40,25 @@ NSB.dilemmaRows = function dilemmaRows(state) {
   return { rows: rows, breakdown: b };
 };
 
-NSB.renderDilemma = function renderDilemma(el, state) {
+NSB.renderDilemma = function renderDilemma(el, state, view) {
+  if (view && view.shot === "flight") {
+    const b = NSB.needBreakdown(state);
+    const before = b.short + b.salvage;
+    el.innerHTML =
+      '<div class="forecast-label">FORECAST</div>' +
+      '<div class="forecast-main">SHORT ' + NSB.fmtDv(before) + " → " + NSB.fmtDv(b.short) + "</div>" +
+      '<div class="forecast-sub">AFTER TANKER SALVAGE</div>';
+    return;
+  }
+  if (view && view.shot === "branch") {
+    const b = NSB.needBreakdown(state);
+    el.innerHTML =
+      '<div class="refusal-title">HOME PLOT REFUSED</div>' +
+      '<div class="refusal-main">SHORT ' + NSB.fmtDv(b.short) + "</div>" +
+      '<div class="refusal-sub">HAVE ' + NSB.fmtDv(b.have) + " — TANKER FIRST</div>" +
+      '<div class="clock-strip"><span>O2 ' + NSB.o2Left(state) + 'h</span><span>' + state.survivorsAboard + ' ABOARD</span><span>WINDOW T+' + NSB.NUMBERS.windowCloseHours + "h</span></div>";
+    return;
+  }
   const data = NSB.dilemmaRows(state);
   const b = data.breakdown;
   let html = '<div class="eq-rows">';

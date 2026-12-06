@@ -38,19 +38,20 @@ NSB.stageShot = function stageShot(state, view, shot) {
   if (shot === "title") {
     view.showTitle = true;
   } else if (shot === "flight") {
-    // Mid-course to MOTT with the telescope answer still on screen:
-    // exploration in motion, hero numbers untouched (SHORT 1,300).
-    NSB.scan(state, "mott");
-    const course = NSB.courseBetween("start", "mott", false);
-    course.t = 0.5;
+    // Mid-course to the tanker after its scan has priced the salvage:
+    // the frame shows the forecast rewrite SHORT 1,300 -> 400 while the
+    // ship is still travelling to collect the +900.
+    NSB.scan(state, "tank");
+    const course = NSB.courseBetween("start", "tank", false);
+    course.t = 0.52;
     view.course = course;
     view.shipPos = NSB.coursePoint(course, course.t);
     view.heading = NSB.courseHeading(course, course.t);
     view.burning = true;
     view.speedLabel = "420 m/s";
-    view.reticle = "mott";
-    view.toast = NSB.scanReveal("mott");
-    NSB.addLog(state, "BURN MOTT: course set, ice shelf ahead");
+    view.reticle = "tank";
+    view.toast = "";
+    NSB.addLog(state, "BURN TANK: course set, salvage forecast priced");
   } else if (shot === "branch") {
     // The decision frame: survivors aboard, assist plotted, home plot
     // still 500 short — tanker first, or strand trying.
@@ -59,7 +60,7 @@ NSB.stageShot = function stageShot(state, view, shot) {
     NSB.rescue(state);
     NSB.plotAssist(state);
     view.showAssist = true;
-    view.toast = "HOME PLOT REFUSED: SHORT 500 — SALVAGE THE TANKER";
+    view.toast = "";
     NSB.addLog(state, "HOME PLOT REFUSED: SHORT 500 — tanker first");
   } else if (shot === "win") {
     NSB.scan(state, "tank");
@@ -85,11 +86,13 @@ NSB.initGame = function initGame() {
   const shot = params.get("shot") || "";
   const stars = NSB.makeStarfield(seed, 150);
   let state = NSB.createMission();
-  let view = { reticle: null, burning: false, shipPos: null, heading: -0.5, speedLabel: "", showAssist: false, toast: "", course: null, showTitle: !shot };
+  let view = { reticle: null, burning: false, shipPos: null, heading: -0.5, speedLabel: "", showAssist: false, toast: "", course: null, showTitle: !shot, shot: shot };
   NSB.addLog(state, "DISTRESS: SS Meridian lifeboats, air until T+24h");
   NSB.addLog(state, "Need 4,400 to rescue and get home. Tank holds 3,100.");
   if (shot) NSB.stageShot(state, view, shot);
 
+  const stageEl = document.getElementById("stage");
+  if (stageEl) stageEl.className = "stage" + (shot ? " shot-" + shot : "");
   const canvas = document.getElementById("map");
   const ctx = canvas.getContext("2d");
   const countersEl = document.getElementById("counters");
@@ -104,8 +107,8 @@ NSB.initGame = function initGame() {
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     NSB.drawMap(ctx, NSB.MAP_W, NSB.MAP_H, state, view, stars);
     NSB.renderCounters(countersEl, state);
-    NSB.renderDilemma(dilemmaEl, state);
-    NSB.renderActions(actionsEl, state);
+    NSB.renderDilemma(dilemmaEl, state, view);
+    NSB.renderActions(actionsEl, state, view);
     NSB.renderLog(logEl, state);
     NSB.renderBanner(bannerEl, state);
     NSB.renderTitle(titleEl, view.showTitle);
@@ -115,7 +118,7 @@ NSB.initGame = function initGame() {
 
   function restart() {
     state = NSB.createMission();
-    view = { reticle: null, burning: false, shipPos: null, heading: -0.5, speedLabel: "", showAssist: false, toast: "", course: null, showTitle: false };
+    view = { reticle: null, burning: false, shipPos: null, heading: -0.5, speedLabel: "", showAssist: false, toast: "", course: null, showTitle: false, shot: shot };
     NSB.addLog(state, "DISTRESS: SS Meridian lifeboats, air until T+24h");
     NSB.addLog(state, "Need 4,400 to rescue and get home. Tank holds 3,100.");
     draw();

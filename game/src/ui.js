@@ -25,7 +25,62 @@ NSB.actionButton = function actionButton(action, label, sub, enabled, cls) {
     (sub ? '<span class="action-sub">' + sub + "</span>" : "") + "</button>";
 };
 
-NSB.renderActions = function renderActions(el, state) {
+NSB.pricedCard = function pricedCard(action, label, sub, enabled, cls) {
+  return '<button type="button" class="priced-card ' + (cls || "") + '" data-action="' + action + '"' +
+    (enabled ? "" : " disabled") + '><span class="priced-label">' + label + '</span>' +
+    (sub ? '<span class="priced-sub">' + sub + "</span>" : "") + "</button>";
+};
+
+// Shot frames carry only the priced choices the state actually offers:
+// the next legal move large, finished work marked done, and one priced
+// alternative route. Every card is a real button wired to an NSB action.
+NSB.renderPricedCards = function renderPricedCards(el, state, view) {
+  const cards = [];
+  if (!state.salvaged) {
+    const ready = state.at === "tank" && state.scanned.tank;
+    const plot = NSB.plotBurn(state, "tank");
+    cards.push({
+      action: ready ? "salvage" : "burn:tank",
+      label: "SALVAGE +" + NSB.NUMBERS.salvageDv,
+      sub: ready ? "AT TANK" : state.scanned.tank ? "BURN TO TANK" : "VIA TANK",
+      enabled: !state.over && (ready || plot.ok),
+      cls: "priced-salvage",
+    });
+  }
+  if (state.assistPlotted) {
+    cards.push({ action: "unassist", label: "ASSIST −" + NSB.NUMBERS.assistDv, sub: "PLOTTED", enabled: false, cls: "priced-done" });
+  } else if (state.scanned.giant && state.at !== "home") {
+    cards.push({ action: "assist", label: "ASSIST −" + NSB.NUMBERS.assistDv, sub: "PLOT", enabled: !state.over, cls: "priced-assist" });
+  }
+  if (state.at === "wreck" && !state.rescued) {
+    cards.push({ action: "rescue", label: "RESCUE", sub: "LIFEBOATS", enabled: !state.over, cls: "priced-rescue" });
+  } else if (state.at === "mott" && !state.harvested.mott) {
+    if (state.surveyed.mott) {
+      cards.push({ action: "harvest", label: "HARVEST +" + NSB.SITES.mott.harvestDv, sub: "AT MOTT", enabled: !state.over, cls: "priced-harvest" });
+    } else {
+      cards.push({ action: "survey", label: "SURVEY", sub: "AT MOTT · +1 LOG", enabled: !state.over, cls: "priced-survey" });
+    }
+  } else if (!state.harvested.mott) {
+    const plot = NSB.plotBurn(state, "mott");
+    cards.push({
+      action: "burn:mott",
+      label: "HARVEST +" + NSB.SITES.mott.harvestDv,
+      sub: state.surveyed.mott ? "AT MOTT" : "AT MOTT · SURVEY",
+      enabled: !state.over && plot.ok,
+      cls: "priced-harvest",
+    });
+  }
+  const limit = view && view.shot === "flight" ? 1 : 3;
+  el.innerHTML = cards.slice(0, limit).map(function (card) {
+    return NSB.pricedCard(card.action, card.label, card.sub, card.enabled, card.cls);
+  }).join("");
+};
+
+NSB.renderActions = function renderActions(el, state, view) {
+  if (view && (view.shot === "flight" || view.shot === "branch")) {
+    NSB.renderPricedCards(el, state, view);
+    return;
+  }
   const parts = [];
   // Burns: every world except where the ship already is. Prices on the
   // button; unaffordable burns stay visible but refuse with a shortfall.
@@ -87,11 +142,30 @@ NSB.renderBanner = function renderBanner(el, state) {
   }
   const win = state.over === "full-win" || state.over === "cold-win";
   el.className = "banner " + (win ? "banner-win" : "banner-loss");
-  const close = state.over === "full-win"
-    ? "rescue 1,800 + home 2,600 = 4,400 paid from a 3,100 tank"
-    : win
-      ? "home safe — but the Meridian's lifeboats are still out there"
-      : "the equation beat the tank this time";
+  if (state.over === "full-win") {
+    el.className += " banner-ledger";
+    const discoveries = [];
+    if (state.salvaged) discoveries.push("TANKER SALVAGE +" + NSB.NUMBERS.salvageDv);
+    const assistUsed = state.lastBurn && state.lastBurn.to === "home" &&
+      state.lastBurn.cost === NSB.homeLegGross(state, state.lastBurn.from) - NSB.NUMBERS.assistDv;
+    if (assistUsed) discoveries.push("VESSA ASSIST −" + NSB.NUMBERS.assistDv);
+    if (state.harvested.mott) discoveries.push("MOTT HARVEST +" + NSB.SITES.mott.harvestDv);
+    if (state.converted > 0) discoveries.push("CINDER LOGS +" + state.converted * NSB.NUMBERS.dataDvEach);
+    discoveries.push("RESCUE " + state.survivorsAboard + " ABOARD");
+    el.innerHTML = '<div class="banner-title">ALL SIX HOME</div>' +
+      '<div class="ledger">' +
+      '<div class="ledger-row"><span>SOULS</span><strong>' + state.survivorsAboard + "/" + NSB.NUMBERS.survivorCount + "</strong></div>" +
+      '<div class="ledger-row"><span>Δv SPARE</span><strong>' + NSB.fmtDv(state.dv) + "</strong></div>" +
+      '<div class="ledger-row"><span>O2 LEFT</span><strong>' + NSB.o2Left(state) + "h</strong></div>" +
+      '<div class="ledger-row"><span>SCORE</span><strong>' + NSB.fmtDv(NSB.score(state)) + "</strong></div>" +
+      "</div>" +
+      '<div class="discoveries">' + discoveries.join(" · ") + "</div>" +
+      '<button type="button" class="fly-again" data-action="restart">FLY AGAIN</button>';
+    return;
+  }
+  const close = win
+    ? "home safe — but the Meridian's lifeboats are still out there"
+    : "the equation beat the tank this time";
   el.innerHTML = '<div class="banner-title">' + NSB.outcomeText(state) + "</div>" +
     '<div class="banner-detail">Δv ' + NSB.fmtDv(state.dv) + " spare · O2 " + NSB.o2Left(state) + "h · score " + NSB.fmtDv(NSB.score(state)) + "</div>" +
     '<div class="banner-close">' + close + "</div>" +
@@ -110,8 +184,9 @@ NSB.renderTitle = function renderTitle(el, show) {
   el.className = "title-card";
   el.innerHTML =
     '<div class="title-name">NO SPARE BURN</div>' +
-    '<div class="title-sub">4,400 needed · 3,100 in the tank · SHORT 1,300</div>' +
-    '<div class="title-launch">CLICK TO LAUNCH</div>';
+    '<div class="title-goal">SIX SOULS. ONE WAY HOME.</div>' +
+    '<div class="title-verbs">BURN · SCAN · SURVEY · HARVEST · SALVAGE · RESCUE · ASSIST · CONVERT</div>' +
+    '<div class="title-launch">CLICK TO LAUNCH · LIFEBOATS T+' + NSB.NUMBERS.survivorDeadlineHours + "h</div>";
 };
 
 NSB.showToast = function showToast(el, text) {

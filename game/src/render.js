@@ -306,10 +306,11 @@ NSB.drawSiteLabel = function drawSiteLabel(ctx, site, p, state) {
   }
 };
 
-NSB.drawShip = function drawShip(ctx, p, heading, burning) {
+NSB.drawShip = function drawShip(ctx, p, heading, burning, scale) {
   ctx.save();
   ctx.translate(p.x, p.y);
   ctx.rotate(heading);
+  ctx.scale(scale || 1, scale || 1);
   if (burning) {
     const plume = ctx.createLinearGradient(-10, 0, -50, 0);
     plume.addColorStop(0, "rgba(255,230,160,0.95)");
@@ -341,9 +342,10 @@ NSB.drawShip = function drawShip(ctx, p, heading, burning) {
   ctx.restore();
 };
 
-NSB.drawVelocityArrow = function drawVelocityArrow(ctx, p, heading, label) {
+NSB.drawVelocityArrow = function drawVelocityArrow(ctx, p, heading, label, len) {
   const drift = heading - Math.PI / 6; // velocity runs 30° off the nose
-  const tip = { x: p.x + Math.cos(drift) * 58, y: p.y + Math.sin(drift) * 58 };
+  const reach = len || 58;
+  const tip = { x: p.x + Math.cos(drift) * reach, y: p.y + Math.sin(drift) * reach };
   ctx.strokeStyle = "#7dd7ff";
   ctx.lineWidth = 3;
   ctx.beginPath();
@@ -397,7 +399,134 @@ NSB.drawRouteCost = function drawRouteCost(ctx, a, b, text, t) {
   ctx.fillText(text, mx, my);
 };
 
+NSB.drawShotLabel = function drawShotLabel(ctx, text, x, y, align) {
+  ctx.font = "bold 24px Arial, sans-serif";
+  ctx.textAlign = align || "center";
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = "rgba(3,6,16,0.92)";
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(text, x, y);
+};
+
+NSB.drawTitleChart = function drawTitleChart(ctx, w, h, state, view, stars) {
+  NSB.drawBackdrop(ctx, w, h, stars);
+  const pos = {};
+  NSB.siteList().forEach(function (site) { pos[site.id] = NSB.siteXY(site, w, h); });
+  const faint = { color: "rgba(150,180,255,0.30)", width: 1.6, dash: [4, 5] };
+  [["start", "wreck"], ["start", "keel"], ["keel", "mott"], ["wreck", "tank"],
+   ["tank", "mott"], ["tank", "cinder"], ["cinder", "home"], ["wreck", "home"],
+   ["start", "oxbow"], ["mott", "oxbow"], ["tank", "home"]].forEach(function (pair) {
+    NSB.drawRoute(ctx, pos[pair[0]], pos[pair[1]], faint);
+  });
+  ctx.globalAlpha = 0.5;
+  NSB.siteList().forEach(function (site) {
+    if (site.id !== "start" && site.id !== "giant") NSB.drawSiteGlyph(ctx, site, pos[site.id], state);
+  });
+  ctx.globalAlpha = 1;
+  ctx.save();
+  ctx.translate(pos.giant.x, pos.giant.y + 8);
+  NSB.drawPlanetDisc(ctx, 64, [[0, "#f4c98d"], [0.5, "#c97e4f"], [1, "#8f4f6e"]], "rgba(255,220,170,0.65)");
+  ctx.strokeStyle = "rgba(255,220,170,0.75)";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 88, 24, -0.25, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+  NSB.drawShotLabel(ctx, "VESSA", pos.giant.x, pos.giant.y + 102);
+  NSB.drawShotLabel(ctx, "HOME", pos.home.x, pos.home.y - 30);
+  NSB.drawShip(ctx, { x: 104, y: 205 }, -0.18, true, 1.8);
+};
+
+NSB.drawShotChart = function drawShotChart(ctx, w, h, state, view, stars) {
+  NSB.drawBackdrop(ctx, w, h, stars);
+  const pos = {};
+  NSB.siteList().forEach(function (site) { pos[site.id] = NSB.siteXY(site, w, h); });
+  const flight = view.shot === "flight";
+  const focus = flight ? { x: 300, y: 170 } : { x: 320, y: 140 };
+  const zoom = flight ? 1.7 : 1.25;
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-focus.x, -focus.y);
+  const faint = { color: "rgba(150,180,255,0.34)", width: 2, dash: [4, 5] };
+  const routes = flight
+    ? [["start", "tank"], ["wreck", "tank"], ["tank", "mott"], ["tank", "cinder"], ["keel", "mott"]]
+    : [["wreck", "tank"], ["wreck", "mott"], ["tank", "home"], ["wreck", "home"], ["giant", "home"]];
+  routes.forEach(function (pair) { NSB.drawRoute(ctx, pos[pair[0]], pos[pair[1]], faint); });
+  if (!flight && (state.assistPlotted || view.showAssist)) {
+    NSB.drawAssistCurve(ctx, pos.wreck, pos.giant, pos.home);
+  }
+  ctx.fillStyle = "rgba(190,215,255,0.55)";
+  NSB.siteList().forEach(function (site) {
+    if (site.id === "start") return;
+    ctx.beginPath();
+    ctx.arc(pos[site.id].x, pos[site.id].y, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  if (flight) {
+    ctx.save();
+    ctx.translate(pos.tank.x, pos.tank.y);
+    NSB.drawPlanetDisc(ctx, 62, [[0, "#ffe3a3"], [0.55, "#c98d3b"], [1, "#6e4a16"]], "rgba(255,220,170,0.7)");
+    ctx.strokeStyle = "rgba(255,220,170,0.8)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, 10, 84, 24, -0.22, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.scale(2.1, 2.1);
+    NSB.drawSiteGlyph(ctx, NSB.SITES.tank, { x: 0, y: 0 }, state);
+    ctx.restore();
+    ctx.strokeStyle = "#7dffb0";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(pos.tank.x, pos.tank.y, 70, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  const glyphIds = flight ? ["mott", "cinder", "wreck"] : ["wreck", "tank", "home", "mott", "giant"];
+  glyphIds.forEach(function (id) { NSB.drawSiteGlyph(ctx, NSB.SITES[id], pos[id], state); });
+  if (view.course) NSB.drawCourse(ctx, view.course);
+  if (flight) {
+    NSB.drawShotLabel(ctx, "TANK", pos.tank.x - 58, pos.tank.y - 76);
+    NSB.drawShotLabel(ctx, "MOTT", pos.mott.x, pos.mott.y - 30);
+    NSB.drawShotLabel(ctx, "CINDER", pos.cinder.x, pos.cinder.y - 22);
+  } else {
+    NSB.drawShotLabel(ctx, "WRECK", pos.wreck.x, pos.wreck.y - 36);
+    NSB.drawShotLabel(ctx, "TANK", pos.tank.x, pos.tank.y - 30);
+    NSB.drawShotLabel(ctx, "HOME", pos.home.x, pos.home.y - 28);
+    NSB.drawShotLabel(ctx, "MOTT", pos.mott.x, pos.mott.y - 44);
+  }
+  const shipPos = view.shipPos || pos[state.at];
+  const heading = typeof view.heading === "number" ? view.heading : -0.5;
+  NSB.drawShip(ctx, shipPos, heading, Boolean(view.burning), 1.15);
+  if (view.burning) NSB.drawVelocityArrow(ctx, shipPos, heading, view.speedLabel || "420 m/s", 28);
+  ctx.restore();
+};
+
+NSB.drawWinChart = function drawWinChart(ctx, w, h, state, view, stars) {
+  NSB.drawBackdrop(ctx, w, h, stars);
+  const pos = {};
+  NSB.siteList().forEach(function (site) { pos[site.id] = NSB.siteXY(site, w, h); });
+  const faint = { color: "rgba(150,180,255,0.30)", width: 1.6, dash: [4, 5] };
+  [["start", "wreck"], ["wreck", "tank"], ["tank", "home"], ["wreck", "home"], ["tank", "cinder"], ["cinder", "home"]].forEach(function (pair) {
+    NSB.drawRoute(ctx, pos[pair[0]], pos[pair[1]], faint);
+  });
+  NSB.drawAssistCurve(ctx, pos.wreck, pos.giant, pos.home);
+  ctx.save();
+  ctx.translate(pos.home.x, pos.home.y);
+  NSB.drawPlanetDisc(ctx, 54, [[0, "#b9ffd2"], [0.6, "#3fae6a"], [1, "#14532d"]], null);
+  ctx.strokeStyle = "#7dffb0";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(0, 0, 66, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+  NSB.drawShip(ctx, pos.home, -0.2, false, 1.7);
+};
+
 NSB.drawMap = function drawMap(ctx, w, h, state, view, stars) {
+  if (view && view.shot === "title") { NSB.drawTitleChart(ctx, w, h, state, view, stars); return; }
+  if (view && (view.shot === "flight" || view.shot === "branch")) { NSB.drawShotChart(ctx, w, h, state, view, stars); return; }
+  if (view && view.shot === "win") { NSB.drawWinChart(ctx, w, h, state, view, stars); return; }
   NSB.drawBackdrop(ctx, w, h, stars);
   const pos = {};
   NSB.siteList().forEach(function (site) { pos[site.id] = NSB.siteXY(site, w, h); });
