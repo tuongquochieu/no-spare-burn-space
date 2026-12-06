@@ -21,8 +21,9 @@ Two solution families win; neither fits in the tank you start with.
   need 4,400 against 3,100 aboard — SHORT 1,300. Tanker salvage +900
   rewrites the forecast to SHORT 400; the Vessa assist −800 alone still
   shorts 500; salvage + assist together land with 400 spare. Four
-  staged states prove it: title poster, tanker forecast mid-burn,
-  home-plot refusal at the wreck, and the all-six-home ledger.
+  staged states prove it: the gameplay cover (tanker forecast with
+  full HUD at 1024×640), home-plot refusal at the wreck, the
+  all-six-home ledger, and the title poster.
 - **Complete loop on one screen:** ship travelling course lines on a
   sector chart (HOME, WRECK, TANK, VESSA, CINDER station, MOTT ice,
   KEEL relay, OXBOW rock), delta-v / oxygen / clock / souls / data
@@ -74,7 +75,7 @@ survivors; window +600; scan/salvage gates; nine worlds all legs
 priced; survey/harvest/convert gates; survey-economy win spare 0).
 
 Screenshots are staged from real mission states via
-`?shot=title|flight|branch|win&seed=1` (see `shots.json`).
+`?shot=cover|branch|win|title&seed=1` (see `shots.json`).
 
 ## Why the numbers bite
 

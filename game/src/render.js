@@ -363,6 +363,7 @@ NSB.drawVelocityArrow = function drawVelocityArrow(ctx, p, heading, label, len) 
   ctx.closePath();
   ctx.fill();
   ctx.restore();
+  if (!label) return; // cover frame: the arrow alone carries the motion
   ctx.font = "bold 15px Arial, sans-serif";
   ctx.textAlign = "left";
   ctx.lineWidth = 4;
@@ -491,7 +492,8 @@ NSB.drawShotChart = function drawShotChart(ctx, w, h, state, view, stars) {
     NSB.drawShotLabel(ctx, "CINDER", pos.cinder.x, pos.cinder.y - 22);
   } else {
     NSB.drawShotLabel(ctx, "WRECK", pos.wreck.x, pos.wreck.y - 36);
-    NSB.drawShotLabel(ctx, "TANK", pos.tank.x, pos.tank.y - 30);
+    // Tank label rides left-up: the priced-card column owns the right.
+    NSB.drawShotLabel(ctx, "TANK", pos.tank.x - 14, pos.tank.y - 34);
     NSB.drawShotLabel(ctx, "HOME", pos.home.x, pos.home.y - 28);
     NSB.drawShotLabel(ctx, "MOTT", pos.mott.x, pos.mott.y - 44);
   }
@@ -523,7 +525,67 @@ NSB.drawWinChart = function drawWinChart(ctx, w, h, state, view, stars) {
   NSB.drawShip(ctx, pos.home, -0.2, false, 1.7);
 };
 
+// The cover chart: the whole nine-world sector in one frame, subordinate
+// to the HUD — name labels only (the priced numbers live in the HTML
+// meter and card), the ship mid-course to the tanker with plume and a
+// label-free velocity arrow, so nothing in the chart fights the panels.
+NSB.drawCoverLabel = function drawCoverLabel(ctx, site, p) {
+  ctx.font = "bold 20px Arial, sans-serif";
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "rgba(3,6,16,0.9)";
+  ctx.fillStyle = "#ffffff";
+  if (site.id === "oxbow") {
+    // Below-left of the rock: the course line and the meter panel both
+    // pass near the usual above-glyph slot.
+    ctx.textAlign = "center";
+    ctx.strokeText(site.label, p.x - 48, p.y + 34);
+    ctx.fillText(site.label, p.x - 48, p.y + 34);
+    return;
+  }
+  if (site.id === "giant") {
+    // Left of the disc: the above-glyph slot sits under the banner.
+    ctx.textAlign = "right";
+    ctx.strokeText(site.label, p.x - 30, p.y + 6);
+    ctx.fillText(site.label, p.x - 30, p.y + 6);
+    return;
+  }
+  ctx.textAlign = "center";
+  const label = site.id === "start" ? "YOU" : site.label;
+  // The tanker's reticle corners reach p.y-32; its label rides higher.
+  const lift = site.id === "tank" ? 42 : 28;
+  ctx.strokeText(label, p.x, p.y - lift);
+  ctx.fillText(label, p.x, p.y - lift);
+};
+
+NSB.drawCoverChart = function drawCoverChart(ctx, w, h, state, view, stars) {
+  NSB.drawBackdrop(ctx, w, h, stars);
+  const pos = {};
+  NSB.siteList().forEach(function (site) { pos[site.id] = NSB.siteXY(site, w, h); });
+  ctx.save();
+  ctx.translate(26, 8);
+  ctx.scale(0.94, 0.94);
+  const faint = { color: "rgba(150,180,255,0.26)", width: 1.6, dash: [4, 5] };
+  [["start", "wreck"], ["start", "keel"], ["keel", "mott"], ["wreck", "tank"],
+   ["tank", "mott"], ["tank", "cinder"], ["cinder", "home"], ["start", "oxbow"],
+   ["mott", "oxbow"], ["tank", "home"]].forEach(function (pair) {
+    NSB.drawRoute(ctx, pos[pair[0]], pos[pair[1]], faint);
+  });
+  NSB.drawRoute(ctx, pos.wreck, pos.home, { color: "rgba(255,209,102,0.5)", width: 2.2, dash: [6, 4] });
+  if (view.course) NSB.drawCourse(ctx, view.course);
+  NSB.siteList().forEach(function (site) {
+    if (site.id !== "start") NSB.drawSiteGlyph(ctx, site, pos[site.id], state);
+    NSB.drawCoverLabel(ctx, site, pos[site.id]);
+  });
+  if (view.reticle) NSB.drawReticle(ctx, pos[view.reticle]);
+  const shipPos = view.shipPos || pos[state.at];
+  const heading = typeof view.heading === "number" ? view.heading : -0.5;
+  NSB.drawShip(ctx, shipPos, heading, Boolean(view.burning), 1.15);
+  if (view.burning) NSB.drawVelocityArrow(ctx, shipPos, heading, view.speedLabel || "", 40);
+  ctx.restore();
+};
+
 NSB.drawMap = function drawMap(ctx, w, h, state, view, stars) {
+  if (view && view.shot === "cover") { NSB.drawCoverChart(ctx, w, h, state, view, stars); return; }
   if (view && view.shot === "title") { NSB.drawTitleChart(ctx, w, h, state, view, stars); return; }
   if (view && (view.shot === "flight" || view.shot === "branch")) { NSB.drawShotChart(ctx, w, h, state, view, stars); return; }
   if (view && view.shot === "win") { NSB.drawWinChart(ctx, w, h, state, view, stars); return; }

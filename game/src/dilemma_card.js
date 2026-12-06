@@ -41,6 +41,23 @@ NSB.dilemmaRows = function dilemmaRows(state) {
 };
 
 NSB.renderDilemma = function renderDilemma(el, state, view) {
+  if (view && view.shot === "cover") {
+    // The cover meter: tank against the gross need as a bar, the priced
+    // forecast rewrite under it, and the three clocks that make the
+    // route a decision. Every number comes from the staged state.
+    const b = NSB.needBreakdown(state);
+    const grossNeed = b.need + b.salvage;
+    const before = b.short + b.salvage;
+    const fillPct = Math.round((b.have / grossNeed) * 1000) / 10;
+    el.innerHTML =
+      '<div class="meter-head"><span class="meter-have">Δv HAVE <strong>' + NSB.fmtDv(b.have) + '</strong></span>' +
+      '<span class="meter-need">NEED <strong>' + NSB.fmtDv(grossNeed) + "</strong></span></div>" +
+      '<div class="meter-bar"><div class="meter-fill" style="width:' + fillPct + '%"></div></div>' +
+      '<div class="meter-short">SHORT ' + NSB.fmtDv(before) + ' <span class="meter-after">→ ' + NSB.fmtDv(b.short) + "</span></div>" +
+      '<div class="meter-sub">AFTER TANKER SALVAGE</div>' +
+      '<div class="clock-strip"><span>O2 ' + NSB.o2Left(state) + 'h</span><span>LIFEBOATS T+' + NSB.NUMBERS.survivorDeadlineHours + 'h</span><span>WINDOW T+' + NSB.NUMBERS.windowCloseHours + "h</span></div>";
+    return;
+  }
   if (view && view.shot === "flight") {
     const b = NSB.needBreakdown(state);
     const before = b.short + b.salvage;

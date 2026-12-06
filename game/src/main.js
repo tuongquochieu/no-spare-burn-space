@@ -37,6 +37,20 @@ NSB.courseBetween = function courseBetween(fromId, toId, useAssist) {
 NSB.stageShot = function stageShot(state, view, shot) {
   if (shot === "title") {
     view.showTitle = true;
+  } else if (shot === "cover") {
+    // The judging frame: the same tanker-forecast state as the flight
+    // shot, framed as gameplay — full chart, HUD meter, priced card.
+    NSB.scan(state, "tank");
+    const course = NSB.courseBetween("start", "tank", false);
+    course.t = 0.52;
+    view.course = course;
+    view.shipPos = NSB.coursePoint(course, course.t);
+    view.heading = NSB.courseHeading(course, course.t);
+    view.burning = true;
+    view.speedLabel = "";
+    view.reticle = "tank";
+    view.toast = "";
+    NSB.addLog(state, "BURN TANK: course set, salvage forecast priced");
   } else if (shot === "flight") {
     // Mid-course to the tanker after its scan has priced the salvage:
     // the frame shows the forecast rewrite SHORT 1,300 -> 400 while the
@@ -102,6 +116,7 @@ NSB.initGame = function initGame() {
   const bannerEl = document.getElementById("banner");
   const toastEl = document.getElementById("toast");
   const titleEl = document.getElementById("title");
+  const controlsEl = document.getElementById("controls");
 
   function draw() {
     ctx.setTransform(2, 0, 0, 2, 0, 0);
@@ -111,7 +126,8 @@ NSB.initGame = function initGame() {
     NSB.renderActions(actionsEl, state, view);
     NSB.renderLog(logEl, state);
     NSB.renderBanner(bannerEl, state);
-    NSB.renderTitle(titleEl, view.showTitle);
+    NSB.renderTitle(titleEl, view.showTitle, view);
+    NSB.renderControls(controlsEl, view);
     if (view.toast) NSB.showToast(toastEl, view.toast);
     else NSB.hideToast(toastEl);
   }

@@ -70,14 +70,14 @@ NSB.renderPricedCards = function renderPricedCards(el, state, view) {
       cls: "priced-harvest",
     });
   }
-  const limit = view && view.shot === "flight" ? 1 : 3;
+  const limit = view && (view.shot === "flight" || view.shot === "cover") ? 1 : 3;
   el.innerHTML = cards.slice(0, limit).map(function (card) {
     return NSB.pricedCard(card.action, card.label, card.sub, card.enabled, card.cls);
   }).join("");
 };
 
 NSB.renderActions = function renderActions(el, state, view) {
-  if (view && (view.shot === "flight" || view.shot === "branch")) {
+  if (view && (view.shot === "flight" || view.shot === "branch" || view.shot === "cover")) {
     NSB.renderPricedCards(el, state, view);
     return;
   }
@@ -172,10 +172,35 @@ NSB.renderBanner = function renderBanner(el, state) {
     '<button type="button" class="action action-restart" data-action="restart"><span class="action-label">RESTART</span><span class="action-sub">fly it again</span></button>';
 };
 
+// The cover banner: a slim name strip over the gameplay frame — the
+// title, the one-line dilemma and the objective, none of it eating the
+// HUD below. The controls line names only keys main.js actually binds.
+NSB.renderCoverBanner = function renderCoverBanner(el) {
+  el.className = "cover-banner";
+  el.innerHTML =
+    '<span class="cover-name">NO SPARE BURN</span>' +
+    '<span class="cover-goal">SIX SOULS. ONE WAY HOME.</span>' +
+    '<span class="cover-objective">RESCUE THE SIX · BRING THEM HOME</span>';
+};
+
+NSB.renderControls = function renderControls(el, view) {
+  if (!el) return;
+  if (!view || view.shot !== "cover") {
+    el.innerHTML = "";
+    el.className = "controls-line controls-hidden";
+    return;
+  }
+  el.className = "controls-line";
+  el.textContent = "1–8 BURN · T/G/M SCAN · V SURVEY · H HARVEST · C CONVERT · S SALVAGE · R RESCUE · A ASSIST · W WAIT · CLICK = BURN";
+};
+
 // The title card: the game's name and its one-line dilemma over the
-// sector chart, dismissed by the first click. The cover screenshot is
-// this state — a game that exists, with sites worth reaching.
-NSB.renderTitle = function renderTitle(el, show) {
+// sector chart, dismissed by the first click.
+NSB.renderTitle = function renderTitle(el, show, view) {
+  if (view && view.shot === "cover") {
+    NSB.renderCoverBanner(el);
+    return;
+  }
   if (!show) {
     el.innerHTML = "";
     el.className = "title-card title-hidden";
